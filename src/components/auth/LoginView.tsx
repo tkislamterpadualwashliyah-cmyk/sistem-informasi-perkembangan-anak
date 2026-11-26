@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { KelasType } from '../../types';
+import { MotionTabBar } from '../common/MotionPrimitives';
 
 interface LoginViewProps {
   isOpen: boolean;
@@ -103,26 +104,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ isOpen, onClose }) => {
             </p>
           </div>
 
-          <div className="tab-bar" role="tablist" aria-label="Pilih masuk atau daftar">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => switchMode('login')}
-              className={`tab-btn ${mode === 'login' ? 'aktif' : ''}`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => switchMode('register')}
-              className={`tab-btn ${mode === 'register' ? 'aktif' : ''}`}
-            >
-              Buat Akun
-            </button>
-          </div>
+          <MotionTabBar
+            layoutId="login-mode-tab-pill"
+            ariaLabel="Pilih masuk atau daftar"
+            value={mode}
+            onChange={switchMode}
+            options={[
+              { id: 'login', label: 'Masuk' },
+              { id: 'register', label: 'Buat Akun' },
+            ]}
+          />
         </div>
 
         {mode === 'login' ? (

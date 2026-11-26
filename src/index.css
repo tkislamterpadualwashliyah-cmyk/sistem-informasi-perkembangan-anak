@@ -14,6 +14,64 @@
   --judul: 'Fredoka', ui-rounded, 'Trebuchet MS', sans-serif;
   --r: 14px;
   --r-besar: 26px;
+  --spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Reusable Tailwind-composable spring & tactile utilities */
+@utility kartu-taktil {
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+  will-change: transform;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(15, 69, 39, 0.08);
+    border-color: #c2d7b4;
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.994);
+  }
+}
+
+@utility kartu-hadir {
+  animation: kartuHadir 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility tab-spring {
+  position: relative;
+  transition: color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+@utility pegas-tekan {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease;
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+@utility kilau-hangat {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px rgba(242, 182, 50, 0.16);
+  }
 }
 
 @layer base {
@@ -629,6 +687,9 @@
   border-radius: var(--r-besar);
   padding: clamp(14px, 2.5vw, 24px);
   margin-bottom: 20px;
+  transition: transform 0.24s var(--spring-bouncy),
+    box-shadow 0.24s var(--spring-settle),
+    border-color 0.2s ease;
 }
 .kartu.bahaya {
   border-color: var(--bata);
@@ -874,6 +935,7 @@ figcaption {
   display: none;
 }
 .tab-btn {
+  position: relative;
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -882,7 +944,7 @@ figcaption {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s var(--spring-bouncy);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -897,6 +959,18 @@ figcaption {
   background: var(--putih);
   color: var(--hijau-tua);
   box-shadow: 0 1px 3px rgba(29, 43, 33, 0.1);
+}
+.tab-btn.aktif:has(.tab-pill-bg) {
+  background: transparent;
+  box-shadow: none;
+}
+.tab-pill-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--putih);
+  box-shadow: 0 2px 6px rgba(15, 69, 39, 0.12);
+  z-index: 0;
 }
 @media (max-width: 520px) {
   .tab-bar {
@@ -1098,6 +1172,10 @@ figcaption {
 /* Animations */
 @keyframes naik {
   from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes kartuHadir {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes lompat {
   from { opacity: 0; transform: translateY(60px) scale(0.8); }

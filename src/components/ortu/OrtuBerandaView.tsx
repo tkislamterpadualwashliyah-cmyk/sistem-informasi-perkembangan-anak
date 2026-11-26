@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { selectAdaptiveParentTips } from '../../utils/rapor';
+import { MotionCard, MotionTabBar, MotionTabPanel } from '../common/MotionPrimitives';
+import { StorySceneGrowth } from './StorySceneGrowth';
 
 interface OrtuBerandaViewProps {
   selectedSiswaId: string;
@@ -52,16 +54,21 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
       .pop();
   }, [db.antropometri, student, effectiveTaId]);
 
-  const literasiStatus = useMemo(() => {
-    if (!student) return 'Belum dinilai';
-    const hasLit = db.literasi.some(
+  const hasLiterasi = useMemo(() => {
+    if (!student) return false;
+    return db.literasi.some(
       (l) => l.siswa_id === student.siswa_id && l.ta_id === effectiveTaId
     );
-    const hasLog = db.logMateriHarian.some(
+  }, [db.literasi, student, effectiveTaId]);
+
+  const allDailyLogsCount = useMemo(() => {
+    if (!student) return 0;
+    return db.logMateriHarian.filter(
       (l) => l.id_siswa === student.siswa_id && l.ta_id === effectiveTaId
-    );
-    return hasLit || hasLog ? 'Sudah dinilai' : 'Belum dinilai';
-  }, [db.literasi, db.logMateriHarian, student, effectiveTaId]);
+    ).length;
+  }, [db.logMateriHarian, student, effectiveTaId]);
+
+  const literasiStatus = hasLiterasi || allDailyLogsCount > 0 ? 'Sudah dinilai' : 'Belum dinilai';
 
   const agamaCount = useMemo(() => {
     if (!student) return 0;
@@ -179,14 +186,14 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('perkembangan')}
-          className="tbl polos"
+          className="tbl polos pegas-tekan"
         >
           Cetak rapor
         </button>
       </div>
 
       {/* Identitas Anak (hijau daun + inisial tetes) */}
-      <div className="identitas justify-between">
+      <div className="identitas justify-between kartu-hadir">
         <div className="flex items-center gap-3.5 min-w-0">
           <span className="inisial cap-pop" aria-hidden="true">
             {student.nama_anak.charAt(0)}
@@ -213,11 +220,23 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
         </svg>
       </div>
 
+      {/* Dynamic Story Scene SVG Growth Journey */}
+      <StorySceneGrowth
+        student={student}
+        latestAntro={latestAntro}
+        hasLiterasi={hasLiterasi}
+        dailyLogsCount={allDailyLogsCount}
+        agamaCount={agamaCount}
+        kaihDaysCount={kaihDaysCount}
+        karyaCount={studentKarya.length}
+        onNavigateTab={onNavigateTab}
+      />
+
       {/* Ringkasan 4 Kolom */}
       <dl className="status">
         <div>
           <dt>Pertumbuhan</dt>
-          <dd>
+          <dd className="tabular-nums">
             {latestAntro
               ? `${latestAntro.status_gizi_otomatis} (${latestAntro.periode_bulan})`
               : 'Belum diukur'}
@@ -229,11 +248,15 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
         </div>
         <div>
           <dt>Keagamaan</dt>
-          <dd>{agamaCount > 0 ? `${agamaCount} materi dinilai` : 'Belum dinilai'}</dd>
+          <dd className="tabular-nums">
+            {agamaCount > 0 ? `${agamaCount} materi dinilai` : 'Belum dinilai'}
+          </dd>
         </div>
         <div>
           <dt>7 KAIH bulan ini</dt>
-          <dd>{kaihDaysCount > 0 ? `${kaihDaysCount} hari diisi` : 'Belum diisi'}</dd>
+          <dd className="tabular-nums">
+            {kaihDaysCount > 0 ? `${kaihDaysCount} hari diisi` : 'Belum diisi'}
+          </dd>
         </div>
       </dl>
 
@@ -244,7 +267,7 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('kaih')}
-            className="tbl polos kecil"
+            className="tbl polos kecil pegas-tekan"
           >
             Isi 7 KAIH hari ini
           </button>
@@ -253,7 +276,7 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
         {adaptiveTips.length > 0 ? (
           <div className="tips">
             {adaptiveTips.map((tip) => (
-              <article key={tip.tips_id}>
+              <article key={tip.tips_id} className="kilau-hangat">
                 <small>{KATEGORI_TIP_LABEL[tip.kategori_pemicu] || tip.kategori_pemicu}</small>
                 <h3>{tip.judul_tips}</h3>
                 <p>{tip.isi_tips_ayah_bunda}</p>
@@ -266,7 +289,7 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
       </section>
 
       {/* Yang Sedang Dipelajari Ananda */}
-      <section className="kartu space-y-4">
+      <MotionCard className="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl text-[#0f4527]">Yang sedang dipelajari</h2>
@@ -274,60 +297,57 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
               Catatan materi harian (Senin–Jumat) terbaru dari guru kelas.
             </p>
           </div>
-          <div className="tab-bar self-start lg:self-auto">
-            <button
-              type="button"
-              onClick={() => setMateriTab('Literasi')}
-              className={`tab-btn ${materiTab === 'Literasi' ? 'aktif' : ''}`}
-            >
-              Literasi
-            </button>
-            <button
-              type="button"
-              onClick={() => setMateriTab('Hijaiyah_Iqra')}
-              className={`tab-btn ${materiTab === 'Hijaiyah_Iqra' ? 'aktif' : ''}`}
-            >
-              Hijaiyah &amp; Iqra
-            </button>
-          </div>
+          <MotionTabBar
+            layoutId="ortu-materi-tab-pill"
+            ariaLabel="Pilih bidang materi belajar"
+            className="self-start lg:self-auto"
+            value={materiTab}
+            onChange={setMateriTab}
+            options={[
+              { id: 'Literasi', label: 'Literasi' },
+              { id: 'Hijaiyah_Iqra', label: 'Hijaiyah & Iqra' },
+            ]}
+          />
         </div>
 
-        {latestDailyLogs.length === 0 ? (
-          <p className="kosong">
-            Belum ada catatan {materiTab === 'Literasi' ? 'Literasi' : 'Hijaiyah/Iqra'} pada tahun ajaran ini.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {latestDailyLogs.map((log) => (
-              <div
-                key={log.id_log}
-                className="rounded-[14px] border border-[#d9d5c0] bg-[#fbf6e7]/65 p-4 space-y-1.5"
-              >
-                <div className="flex items-center justify-between text-xs text-[#55665a]">
-                  <span className="font-mono-tabular">{log.tanggal}</span>
-                  <span className="nilai">{log.status_penguasaan}</span>
-                </div>
-                <p className="text-xs font-bold text-[#0f4527]">
-                  {log.kategori}
-                  {log.halaman_iqra ? ` · ${log.halaman_iqra}` : ''}
-                </p>
-                <p
-                  dir={log.bidang === 'Hijaiyah_Iqra' ? 'rtl' : 'ltr'}
-                  className={
-                    log.bidang === 'Hijaiyah_Iqra'
-                      ? 'font-arabic text-2xl text-[#1d2b21]'
-                      : 'text-base font-bold text-[#1d2b21]'
-                  }
+        <MotionTabPanel panelKey={materiTab}>
+          {latestDailyLogs.length === 0 ? (
+            <p className="kosong">
+              Belum ada catatan {materiTab === 'Literasi' ? 'Literasi' : 'Hijaiyah/Iqra'} pada tahun ajaran ini.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {latestDailyLogs.map((log) => (
+                <div
+                  key={log.id_log}
+                  className="rounded-[14px] border border-[#d9d5c0] bg-[#fbf6e7]/65 p-4 space-y-1.5 kartu-taktil"
                 >
-                  {log.item_dipilih}
-                </p>
-                {log.catatan_guru && (
-                  <p className="text-xs text-[#55665a]">{log.catatan_guru}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                  <div className="flex items-center justify-between text-xs text-[#55665a]">
+                    <span className="font-mono-tabular">{log.tanggal}</span>
+                    <span className="nilai">{log.status_penguasaan}</span>
+                  </div>
+                  <p className="text-xs font-bold text-[#0f4527]">
+                    {log.kategori}
+                    {log.halaman_iqra ? ` · ${log.halaman_iqra}` : ''}
+                  </p>
+                  <p
+                    dir={log.bidang === 'Hijaiyah_Iqra' ? 'rtl' : 'ltr'}
+                    className={
+                      log.bidang === 'Hijaiyah_Iqra'
+                        ? 'font-arabic text-2xl text-[#1d2b21]'
+                        : 'text-base font-bold text-[#1d2b21]'
+                    }
+                  >
+                    {log.item_dipilih}
+                  </p>
+                  {log.catatan_guru && (
+                    <p className="text-xs text-[#55665a]">{log.catatan_guru}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </MotionTabPanel>
 
         {latihanSingkatItems.length > 0 && (
           <div className="rounded-[14px] border border-[#f2b632] bg-[#fdeab5]/45 p-4 space-y-1.5">
@@ -345,11 +365,11 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
             </ul>
           </div>
         )}
-      </section>
+      </MotionCard>
 
       {/* Galeri Karya & Riwayat Kelas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="lg:col-span-7 kartu space-y-3">
+        <MotionCard className="lg:col-span-7 space-y-3" delay={0.05}>
           <h2 className="text-xl text-[#0f4527]">Hasil karya di sekolah</h2>
           {studentKarya.length === 0 ? (
             <p className="kosong">Belum ada foto hasil karya pada tahun ajaran ini.</p>
@@ -358,7 +378,7 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
               {studentKarya.map((k) => (
                 <div
                   key={k.karya_id}
-                  className="galeri-foto rounded-[14px] border border-[#d9d5c0] overflow-hidden bg-[#fbf6e7]/50"
+                  className="galeri-foto rounded-[14px] border border-[#d9d5c0] overflow-hidden bg-[#fbf6e7]/50 kartu-taktil"
                 >
                   <img
                     src={k.foto_url}
@@ -374,9 +394,9 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
               ))}
             </div>
           )}
-        </section>
+        </MotionCard>
 
-        <section className="lg:col-span-5 kartu space-y-3">
+        <MotionCard className="lg:col-span-5 space-y-3" delay={0.1}>
           <h2 className="text-xl text-[#0f4527]">Riwayat kelas</h2>
           <ul className="daftar">
             {archiveHistory.map((r) => (
@@ -390,7 +410,7 @@ export const OrtuBerandaView: React.FC<OrtuBerandaViewProps> = ({
               </li>
             ))}
           </ul>
-        </section>
+        </MotionCard>
       </div>
     </div>
   );

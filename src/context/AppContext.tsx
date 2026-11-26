@@ -58,6 +58,23 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+async function safeJson<T = any>(res: Response): Promise<T | null> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    try {
+      const txt = await res.text();
+      return JSON.parse(txt) as T;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<SchoolDatabase>(() => createInitialSeedDatabase());
   const [schoolInfo, setSchoolInfo] = useState<PengaturanSekolah>(
@@ -99,15 +116,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     let active = true;
     fetch('/api/school-info')
-      .then((res) => res.json())
+      .then((res) => safeJson(res))
       .then((json) => {
-        if (active && json.ok && json.pengaturanSekolah) {
+        if (active && json?.ok && json.pengaturanSekolah) {
           setSchoolInfo(json.pengaturanSekolah);
           if (json.syncStatus) setSyncStatus(json.syncStatus);
         }
       })
       .catch(() => {
-        // Fallback to seed metadata if offline
+        // Fallback to seed metadata if offline or static host
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -121,8 +138,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const dbRes = await fetch('/api/db', {
       headers: { Authorization: `Bearer ${authToken}` },
     });
-    const dbJson = await dbRes.json();
-    if (dbRes.ok && dbJson.ok && dbJson.data) {
+    const dbJson = await safeJson(dbRes);
+    if (dbRes.ok && dbJson?.ok && dbJson.data) {
       setDb(dbJson.data);
       setSchoolInfo(dbJson.data.pengaturanSekolah);
       if (dbJson.syncStatus) setSyncStatus(dbJson.syncStatus);
@@ -137,9 +154,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password }),
         });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          return { ok: false, error: data.error || 'Gagal masuk. Periksa akun Anda.' };
+        const data = await safeJson(res);
+        if (!res.ok || !data?.ok) {
+          return {
+            ok: false,
+            error:
+              data?.error ||
+              (res.status === 404
+                ? 'Endpoint /api tidak aktif di host ini. Pastikan vercel.json terpasang atau deploy ulang.'
+                : 'Gagal masuk. Periksa akun Anda.'),
+          };
         }
         await loadDbWithToken(data.token);
         setToken(data.token);
@@ -161,9 +185,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          return { ok: false, error: data.error || 'Gagal mendaftar akun.' };
+        const data = await safeJson(res);
+        if (!res.ok || !data?.ok) {
+          return {
+            ok: false,
+            error:
+              data?.error ||
+              (res.status === 404
+                ? 'Endpoint /api tidak aktif di host ini. Pastikan vercel.json terpasang.'
+                : 'Gagal mendaftar akun.'),
+          };
         }
         await loadDbWithToken(data.token);
         setToken(data.token);

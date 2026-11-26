@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import {
   Activity,
   ArrowUpRight,
@@ -154,9 +155,11 @@ const PortalRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <PortalRouter />
-      <ToastContainer />
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <PortalRouter />
+        <ToastContainer />
+      </AppProvider>
+    </MotionConfig>
   );
 }

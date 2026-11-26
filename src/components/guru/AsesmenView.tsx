@@ -14,6 +14,7 @@ import {
 } from '../../utils/attendance';
 import { compressImageFile } from '../../utils/imageCompress';
 import { sanitizeImageUrl } from '../../utils/crypto';
+import { MotionTabBar } from '../common/MotionPrimitives';
 
 export const AsesmenView: React.FC = () => {
   const { db, currentUser, updateDb, addToast, triggerCelebration } = useApp();
@@ -291,42 +292,34 @@ export const AsesmenView: React.FC = () => {
           </p>
         </div>
 
-        <div className="tab-bar self-start xl:self-auto" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subMenu === 'anekdot'}
-            onClick={() => setSubMenu('anekdot')}
-            className={`tab-btn ${subMenu === 'anekdot' ? 'aktif' : ''}`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Catatan anekdot</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subMenu === 'karya'}
-            onClick={() => setSubMenu('karya')}
-            className={`tab-btn ${subMenu === 'karya' ? 'aktif' : ''}`}
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Hasil karya</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subMenu === 'ceklis'}
-            onClick={() => setSubMenu('ceklis')}
-            className={`tab-btn ${subMenu === 'ceklis' ? 'aktif' : ''}`}
-          >
-            <CheckSquare className="w-3.5 h-3.5" />
-            <span>Ceklis ATP</span>
-          </button>
-        </div>
+        <MotionTabBar
+          layoutId="guru-asesmen-tab-pill"
+          ariaLabel="Pilih jenis pengamatan anak"
+          className="self-start xl:self-auto"
+          value={subMenu}
+          onChange={setSubMenu}
+          options={[
+            {
+              id: 'anekdot',
+              label: 'Catatan anekdot',
+              icon: <FileText className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'karya',
+              label: 'Hasil karya',
+              icon: <Camera className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'ceklis',
+              label: 'Ceklis ATP',
+              icon: <CheckSquare className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
       </div>
 
       {/* Pilihan Anak */}
-      <section className="kartu flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="kartu kartu-taktil flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex-1 max-w-md">
           <label htmlFor="asesmen-siswa" className="block text-xs font-bold text-[#55665a] mb-1">
             Anak yang diamati
